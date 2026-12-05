@@ -20,14 +20,15 @@ function votePath(name) {
   return new FieldPath('votes', name)
 }
 
-// 4-stelliger, gut lesbarer Raumcode (keine leicht verwechselbaren Zeichen).
+// 6-stelliger, gut lesbarer Raumcode (keine leicht verwechselbaren Zeichen).
+// Da Räume nicht auflistbar sind, ist der Code das Zugangsgeheimnis:
+// 32^6 ≈ 1 Mrd. Möglichkeiten, aus einem kryptografischen Zufallsgenerator.
+// (32 teilt 256 → `% 32` ist ohne Modulo-Bias.)
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+export const CODE_LENGTH = 6
 export function generateRoomCode() {
-  let code = ''
-  for (let i = 0; i < 4; i++) {
-    code += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]
-  }
-  return code
+  const bytes = crypto.getRandomValues(new Uint8Array(CODE_LENGTH))
+  return Array.from(bytes, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('')
 }
 
 function roomRef(code) {

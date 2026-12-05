@@ -3,17 +3,19 @@ rules_version = '2';
 // Gehärtete Regeln für die Scrum-Poker-Collection (Projekt epicscrummasterkastl).
 //
 // WICHTIG beim Einfügen in der Firebase Console:
-//   Nur den `match /pokerRooms/...`-Block zum BESTEHENDEN Ruleset hinzufügen –
+//   Nur den `match /pokerRooms/...`-Block im BESTEHENDEN Ruleset ersetzen –
 //   die match-Blöcke der anderen App (EpicScrumMasterKastl) NICHT überschreiben.
 //   Beim CLI-Deploy dieser Datei wird hingegen das GESAMTE Ruleset ersetzt.
 //
 // Schutzniveau (bewusste Grenze ohne Auth/App Check):
-//   - Lesen ist offen (jeder mit dem Raumcode; systembedingt bei reiner Client-App).
-//   - Schreiben nur mit gültiger Raum-Struktur und Größenlimits -> stoppt Müll-,
-//     Riesen- und Vandalismus-Writes.
-//   - Löschen ist verboten -> keine fremdgelöschten Räume.
-//   Wer den Raumcode kennt, kann weiterhin valide Daten schreiben. Für echten
-//   Abuse-Schutz zusätzlich App Check + (anonyme) Auth aktivieren.
+//   - Einzelnen Raum lesen: offen für jeden, der den Raumcode kennt.
+//   - Räume AUFLISTEN: verboten -> Codes sind nicht mehr abgreifbar,
+//     der (6-stellige, zufällige) Code wirkt als Zugangsgeheimnis.
+//   - Schreiben nur mit gültiger Struktur und Größenlimits; Stimmen nur aus der
+//     Skala des Raums; Skala unveränderlich; Refinement-Sheet nur anhängen.
+//   - Löschen ist verboten.
+//   Wer den Raumcode kennt, kann weiterhin valide Daten schreiben (z. B. aufdecken)
+//   und verdeckte Stimmen mitlesen. Das schließen erst App Check + (anonyme) Auth.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -30,14 +32,46 @@ service cloud.firestore {
                && d.scale.label is string && d.scale.label.size() <= 40
                && d.scale.values is list && d.scale.values.size() <= 40
                && d.votes is map && d.votes.size() <= 100
+               // Stimme = null (noch nicht gewählt) oder ein Wert der Raum-Skala
+               && d.votes.values().hasOnly(d.scale.values.concat([null]))
                && d.admins is list && d.admins.size() <= 100
                && d.spectators is list && d.spectators.size() <= 100
                && d.sheet is list && d.sheet.size() <= 1000;
       }
 
-      allow read: if true;
-      allow create, update: if validRoom(request.resource.data)
-                            && roomId.size() <= 16;
+      // Eine Refinement-Sheet-Zeile: { ticket, estimates[], agreed }
+      function validEntry(e, values) {
+        return e is map
+               && e.keys().hasOnly(['ticket', 'estimates', 'agreed'])
+               && e.ticket is string && e.ticket.size() <= 60
+               && e.estimates is list && e.estimates.size() <= 100
+               && e.estimates.hasOnly(values)
+               && e.agreed is string
+               && (e.agreed == '' || e.agreed in values);
+      }
+
+      // Sheet bleibt gleich ODER bekommt genau eine valide Zeile angehängt;
+      // bestehende Zeilen sind unveränderlich.
+      function sheetAppendOnly(before, after, values) {
+        return after == before
+               || (after.size() == before.size() + 1
+                   && after[0:before.size()] == before
+                   && validEntry(after[before.size()], values));
+      }
+
+      allow get: if true;
+      allow list: if false;
+
+      allow create: if roomId.size() <= 16
+                    && validRoom(request.resource.data)
+                    && request.resource.data.sheet.size() == 0;
+
+      allow update: if validRoom(request.resource.data)
+                    && request.resource.data.scale == resource.data.scale
+                    && sheetAppendOnly(resource.data.sheet,
+                                       request.resource.data.sheet,
+                                       resource.data.scale.values);
+
       allow delete: if false;
     }
   }

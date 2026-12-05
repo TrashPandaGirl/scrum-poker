@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { PRESET_SCALES, parseCustomScale, withExtras } from '../scales.js'
-import { createRoom, generateRoomCode } from '../room.js'
+import { createRoom, generateRoomCode, CODE_LENGTH } from '../room.js'
 import { validName, loadName, NAME_MAX } from '../name.js'
 
 export default function Home({ onEnter }) {
@@ -121,8 +121,8 @@ export default function Home({ onEnter }) {
               id="code"
               type="text"
               value={joinCode}
-              maxLength={4}
-              placeholder="ABCD"
+              maxLength={CODE_LENGTH}
+              placeholder="ABC234"
               className="code-input"
               onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
             />

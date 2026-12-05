@@ -1,5 +1,15 @@
 # Scrum Poker — Todo
 
+## Security Quick Wins (aktuell)
+- [ ] Rules: `get` offen, `list` gesperrt (Collection nicht mehr auflistbar)
+- [ ] Rules: Stimmen nur aus `scale.values` ∪ null (keine Freitext-/Riesen-Werte)
+- [ ] Rules: `scale` nach Erstellung unveränderlich (kein Raum-Überschreiben per setDoc)
+- [ ] Rules: Refinement-Sheet append-only + neue Zeile validiert; Create nur mit leerem Sheet
+- [ ] Raumcode 6 Zeichen via crypto.getRandomValues; Join-Feld akzeptiert 4–6 (Alt-Räume)
+- [ ] `npm audit fix` (ohne --force), Build grün
+- [ ] Rules-Testsuite (echte room.js-Funktionen + Angriffe) gegen Prod nach Console-Publish
+- [ ] Commit + Deploy
+
 ## Härtung + Link-UX (aktuell)
 Stresstest-Befunde: Datenschicht robust (40 Teilnehmer/Vote-Spam/200 Runden ~12KB ok).
 Pitfalls: leerer Name → throw; `__reserved__`-Muster → throw; lange Namen = Layout-Risiko.
